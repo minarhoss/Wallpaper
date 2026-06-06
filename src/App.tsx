@@ -17,6 +17,7 @@ import SourceExplorer from "./components/SourceExplorer";
 import SetupGuide from "./components/SetupGuide";
 import { WALLPAPERS, Wallpaper, UIWallpaper, enrichWallpaper } from "./data/wallpapers";
 import { motion, AnimatePresence } from "motion/react";
+// @ts-ignore
 import mainDartContent from "../flutter_project/lib/main.dart?raw";
 
 export default function App() {

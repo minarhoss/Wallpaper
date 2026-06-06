@@ -1403,7 +1403,7 @@ void main() async {
   final localSrc = WallpaperLocalDataSourceImpl(sharedPreferences: sharedPrefs);
   final remoteSrc = WallpaperRemoteDataSourceImpl(
     client: http.Client(),
-    githubJsonUrl: "https://raw.githubusercontent.com/androidwallpaper/source/main/catalog.json",
+    githubJsonUrl: "https://raw.githubusercontent.com/minarhoss/Wallpaper-photo/main/catalog.json",
   );
   
   final repo = WallpaperRepositoryImpl(

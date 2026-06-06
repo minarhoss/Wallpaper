@@ -809,27 +809,71 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                _searchController.text.isNotEmpty 
-                    ? 'Search Results for "${_searchController.text}"'.toUpperCase()
-                    : 'POPULAR WALLPAPERS',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: M3Colors.primary,
-                  letterSpacing: 1.2,
-                  fontFamily: 'monospace',
+              if (_searchController.text.isNotEmpty) ...[
+                Text(
+                  'Search Results for "${_searchController.text}"'.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: M3Colors.primary,
+                    letterSpacing: 1.2,
+                    fontFamily: 'monospace',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
+              ],
             ],
           ),
         ),
         // Search Grid
         Expanded(
-          child: provider.wallpapers.isEmpty
-              ? const _EmptyStateFallback()
-              : _buildWallpaperGrid(provider.wallpapers, cardHeight: 125, isSearchTab: true),
+          child: _searchController.text.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: M3Colors.surfaceVariant.withOpacity(0.2),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: M3Colors.surfaceVariant.withOpacity(0.4)),
+                          ),
+                          child: Icon(
+                            Icons.search,
+                            color: M3Colors.primary.withOpacity(0.8),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Search Wallpaper Database',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Type in the search box to find your offline assets or newly uploaded GitHub wallpapers.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: M3Colors.textMuted,
+                            fontSize: 9,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : provider.wallpapers.isEmpty
+                  ? const _EmptyStateFallback()
+                  : _buildWallpaperGrid(provider.wallpapers, cardHeight: 125, isSearchTab: true),
         ),
       ],
     );
@@ -874,8 +918,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // --- WALLPAPER GRID WORK ---
   Widget _buildWallpaperGrid(List<Wallpaper> wallpapers, {required double cardHeight, bool isSearchTab = false}) {
+    final bool useShrinkWrap = _currentTabIndex == 0;
     return GridView.builder(
-      physics: const BouncingScrollPhysics(),
+      shrinkWrap: useShrinkWrap,
+      physics: useShrinkWrap ? const NeverScrollableScrollPhysics() : const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       itemCount: wallpapers.length,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
