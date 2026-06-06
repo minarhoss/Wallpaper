@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Smartphone, 
   Code, 
@@ -17,13 +17,71 @@ import SourceExplorer from "./components/SourceExplorer";
 import SetupGuide from "./components/SetupGuide";
 import { WALLPAPERS, Wallpaper, UIWallpaper, enrichWallpaper } from "./data/wallpapers";
 import { motion, AnimatePresence } from "motion/react";
+import mainDartContent from "../flutter_project/lib/main.dart?raw";
 
 export default function App() {
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<"code" | "guide" | "assets">("code");
   const [gitHubBaseUrl, setGitHubBaseUrl] = useState("https://raw.githubusercontent.com/androidwallpaper/source/main/assets/");
+  const [customWallpapers, setCustomWallpapers] = useState<Wallpaper[]>([]);
+  const [loadedFromRepo, setLoadedFromRepo] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedWallpaperId, setSelectedWallpaperId] = useState<string>(WALLPAPERS[0].id);
 
-  const uiWallpapers = WALLPAPERS.map(wp => enrichWallpaper(wp, gitHubBaseUrl));
+  useEffect(() => {
+    // Directly parse the statically imported main.dart content
+    const match = mainDartContent.match(/githubJsonUrl:\s*"([^"]+)"/);
+    if (match && match[1]) {
+      const jsonUrl = match[1];
+      // Replace catalog.json with assets/ to get the base URL
+      const base = jsonUrl.includes('catalog.json') 
+        ? jsonUrl.replace('catalog.json', 'assets/')
+        : jsonUrl.substring(0, jsonUrl.lastIndexOf('/') + 1);
+      
+      setGitHubBaseUrl(base);
+
+      // Now fetch the actual catalog from the raw github url with a cache buster
+      fetch(`${jsonUrl}?t=${Date.now()}`)
+        .then(r => {
+          if (r.ok) return r.json();
+          throw new Error(`HTTP ${r.status} ${r.statusText}`);
+        })
+        .then(data => {
+          if (Array.isArray(data)) {
+            const loaded = data.map((item: any, idx: number) => ({
+              id: item.id || `online_${idx}`,
+              title: item.title || "Custom Wallpaper",
+              category: item.category || "General",
+              fileName: item.fileName || item.file_name || ""
+            }));
+            setCustomWallpapers(loaded);
+            
+            // Get the repo name for a nice display (e.g. minarhoss/Wallpaper-photo)
+            const repoMatch = jsonUrl.match(/raw\.githubusercontent\.com\/([^\/]+\/[^\/]+)/);
+            setLoadedFromRepo(repoMatch ? repoMatch[1] : "Custom GitHub Repo");
+            setLoadError(null);
+            
+            // Auto-select the first wallpaper if dynamic ones exist
+            if (loaded.length > 0) {
+              setSelectedWallpaperId(loaded[0].id);
+            }
+          }
+        })
+        .catch(err => {
+          console.error("Failed to load catalog.json from GitHub:", err);
+          setLoadError(err.message || "Failed to parse repository content");
+        });
+    }
+  }, []);
+
+  // Display first 20 offline wallpapers, plus any custom ones fetched, or fall back to mock ones if empty
+  const baseWallpapers = WALLPAPERS.filter(wp => {
+    const numId = parseInt(wp.id.replace("wp_", ""));
+    return !isNaN(numId) && numId <= 20;
+  });
+
+  const activeWallpapersList = [...baseWallpapers, ...customWallpapers];
+
+  const uiWallpapers = activeWallpapersList.map(wp => enrichWallpaper(wp, gitHubBaseUrl));
   const selectedWallpaper = uiWallpapers.find(wp => wp.id === selectedWallpaperId) || uiWallpapers[0];
 
   return (
@@ -80,6 +138,18 @@ export default function App() {
             <p className="text-[11px] text-m3-text-muted leading-tight">
               Specify the default base path where your static online wallpaper assets are stored. The client dynamically constructs endpoints without server overheads.
             </p>
+            {loadedFromRepo && (
+              <div className="flex items-center gap-1.5 mt-1.5 text-[10px] text-emerald-400 font-mono">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Connected to: <strong>{loadedFromRepo}</strong> ({customWallpapers.length} wallpapers loaded!)</span>
+              </div>
+            )}
+            {loadError && (
+              <div className="flex items-center gap-1.5 mt-1.5 text-[10px] text-rose-450 font-mono">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                <span>GitHub Issue: {loadError} (using fallback wallpapers)</span>
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2.5 w-full md:w-auto max-w-md flex-1">
             <input 
@@ -118,6 +188,7 @@ export default function App() {
             <PhoneSimulator 
               onSelectWallpaper={(wp) => setSelectedWallpaperId(wp.id)} 
               gitHubBaseUrl={gitHubBaseUrl}
+              wallpapersList={activeWallpapersList}
             />
           </div>
 

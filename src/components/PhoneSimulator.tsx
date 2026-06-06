@@ -24,9 +24,10 @@ import { motion, AnimatePresence } from "motion/react";
 interface PhoneSimulatorProps {
   onSelectWallpaper: (wallpaper: Wallpaper) => void;
   gitHubBaseUrl: string;
+  wallpapersList?: Wallpaper[];
 }
 
-export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl }: PhoneSimulatorProps) {
+export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl, wallpapersList }: PhoneSimulatorProps) {
   const [activeTab, setActiveTab] = useState<"home" | "categories" | "search" | "favorites">("home");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -121,7 +122,12 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl }: Pho
   };
 
   // Synchronously compute UI wrappers dynamically using the configurable gitHubBaseUrl
-  const uiWallpapers = WALLPAPERS.map(item => enrichWallpaper(item, gitHubBaseUrl));
+  const offlineFallbackList = WALLPAPERS.filter(wp => {
+    const numId = parseInt(wp.id.replace("wp_", ""));
+    return !isNaN(numId) && numId <= 20;
+  });
+  const baseList = wallpapersList && wallpapersList.length > 0 ? wallpapersList : offlineFallbackList;
+  const uiWallpapers = baseList.map(item => enrichWallpaper(item, gitHubBaseUrl));
 
   // Filtering wallpaper objects
   const filteredWallpapers = uiWallpapers.filter(item => {
@@ -225,7 +231,7 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl }: Pho
                           setDownloadState(wp.isOffline ? "downloaded" : "idle");
                           onSelectWallpaper(wp);
                         }}
-                        className="w-[110px] h-[175px] rounded-xl overflow-hidden relative cursor-pointer flex-shrink-0 border border-black/50 group shadow-md"
+                        className="w-[145px] h-[230px] rounded-xl overflow-hidden relative cursor-pointer flex-shrink-0 border border-black/50 group shadow-md"
                       >
                         <img 
                           src={wp.imageUrl} 
@@ -407,40 +413,54 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl }: Pho
                   </div>
                 </div>
 
-                {/* Searched Results Grid */}
+                {/* Searched Results Display */}
                 <div>
-                  <span className="text-[10px] uppercase font-mono tracking-widest text-m3-primary block mb-2.5">
-                    {searchQuery ? `Search Results for "${searchQuery}"` : "Popular Wallpapers"}
-                  </span>
+                  {searchQuery ? (
+                    <>
+                      <span className="text-[10px] uppercase font-mono tracking-widest text-m3-primary block mb-2.5 animate-fade-in">
+                        Search Results for "{searchQuery}"
+                      </span>
 
-                  {filteredWallpapers.length === 0 ? (
-                    <div className="py-12 text-center text-m3-text-muted text-xs font-mono">
-                      No wallpapers match search
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-3">
-                      {filteredWallpapers.map((wp) => (
-                        <div 
-                          key={wp.id}
-                          onClick={() => {
-                            setActiveWallpaper(wp);
-                            setDownloadState(wp.isOffline ? "downloaded" : "idle");
-                            onSelectWallpaper(wp);
-                          }}
-                          className="h-[125px] rounded-xl overflow-hidden relative cursor-pointer border border-black/40 group shadow"
-                        >
-                          <img 
-                            src={wp.imageUrl} 
-                            alt={wp.title}
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            referrerPolicy="no-referrer"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-2 text-left">
-                            <span className="text-[8px] text-m3-primary font-mono">{wp.category}</span>
-                            <span className="text-[9px] font-bold text-white truncate">{wp.title}</span>
-                          </div>
+                      {filteredWallpapers.length === 0 ? (
+                        <div className="py-12 text-center text-m3-text-muted text-xs font-mono animate-fade-in">
+                          No wallpapers match search
                         </div>
-                      ))}
+                      ) : (
+                        <div className="grid grid-cols-2 gap-3 animate-fade-in">
+                          {filteredWallpapers.map((wp) => (
+                            <div 
+                              key={wp.id}
+                              onClick={() => {
+                                setActiveWallpaper(wp);
+                                setDownloadState(wp.isOffline ? "downloaded" : "idle");
+                                onSelectWallpaper(wp);
+                              }}
+                              className="h-[125px] rounded-xl overflow-hidden relative cursor-pointer border border-black/40 group shadow"
+                            >
+                              <img 
+                                src={wp.imageUrl} 
+                                alt={wp.title}
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                referrerPolicy="no-referrer"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-2 text-left">
+                                <span className="text-[8px] text-m3-primary font-mono">{wp.category}</span>
+                                <span className="text-[9px] font-bold text-white truncate">{wp.title}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="py-16 text-center px-4 animate-fade-in">
+                      <div className="w-12 h-12 bg-m3-surface-variant/20 rounded-full flex items-center justify-center mx-auto mb-3 border border-m3-surface-variant/40">
+                        <Search className="w-5 h-5 text-m3-primary/80" />
+                      </div>
+                      <span className="text-xs font-bold text-white block mb-1">Search Wallpaper Database</span>
+                      <p className="text-[10px] text-m3-text-muted leading-relaxed max-w-[200px] mx-auto">
+                        Type in the search box to find your offline assets or newly uploaded GitHub wallpapers.
+                      </p>
                     </div>
                   )}
                 </div>

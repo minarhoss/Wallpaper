@@ -207,8 +207,8 @@ export const WALLPAPERS: Wallpaper[] = [
 ];
 
 export function enrichWallpaper(wp: Wallpaper, gitHubBaseUrl: string): UIWallpaper {
-  // First 20 are fully offline
-  const isOffline = parseInt(wp.id.replace("wp_", "")) <= 20;
+  // First 20 are fully offline (starts with wp_ and is <= 20)
+  const isOffline = wp.id.startsWith("wp_") && !isNaN(parseInt(wp.id.replace("wp_", ""))) && parseInt(wp.id.replace("wp_", "")) <= 20;
   
   // Clean dynamic URL generation
   let imageUrl = "";
@@ -232,7 +232,11 @@ export function enrichWallpaper(wp: Wallpaper, gitHubBaseUrl: string): UIWallpap
   // High quality stable downloads count mapped to the item ID
   let downloads = 1205;
   const numId = parseInt(wp.id.replace("wp_", ""));
-  downloads = Math.floor((120000 / numId) + (numId * 47));
+  if (!isNaN(numId)) {
+    downloads = Math.floor((120000 / numId) + (numId * 47));
+  } else {
+    downloads = 320 + Math.floor((wp.id.charCodeAt(0) || 0) * 5);
+  }
 
   return {
     ...wp,
