@@ -174,8 +174,20 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final wp = _activeWallpaper!;
       String finalPathOrUrl = wp.imageUrl;
+      bool isActuallyOffline = wp.isOffline;
 
-      if (wp.isOffline) {
+      final isBundled = wp.imageUrl == "assets/wallpapers/apple_minimalist.png" ||
+                        wp.imageUrl == "assets/wallpapers/amoled_neon.png" ||
+                        wp.imageUrl == "assets/wallpapers/pastel_fluid.png" ||
+                        wp.imageUrl == "assets/wallpapers/cosmic_galaxy.png";
+
+      if (wp.isOffline && !isBundled) {
+        final seed = wp.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_');
+        finalPathOrUrl = "https://picsum.photos/seed/$seed/1080/1920";
+        isActuallyOffline = false;
+      }
+
+      if (isActuallyOffline) {
         final ByteData data = await rootBundle.load(wp.imageUrl);
         final List<int> bytes = data.buffer.asUint8List();
         final String tempDir = (await getTemporaryDirectory()).path;
@@ -195,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       bool success;
-      if (wp.isOffline) {
+      if (isActuallyOffline) {
         success = await AsyncWallpaper.setWallpaperFromFile(
           filePath: finalPathOrUrl,
           wallpaperLocation: location,
