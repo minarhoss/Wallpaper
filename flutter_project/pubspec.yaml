@@ -1,0 +1,50 @@
+name: android_wallpaper_app
+description: A complete Clean Architecture Android Wallpaper Application with offline assets and GitHub integration.
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  provider: ^6.1.1
+
+  # Network and API integration
+  http: ^1.2.0
+
+  # Image handling and caching
+  cached_network_image: ^3.3.1
+  flutter_cache_manager: ^3.3.1
+
+  # Screen utilities and zoom
+  photo_view: ^0.14.0
+
+  # Local persistence (favorites & local history)
+  shared_preferences: ^2.2.2
+
+  # Device path & folder managers
+  path_provider: ^2.1.1
+
+  # System actions (Setting Lock and Home screens)
+  # Resolves native wallpaper utilities on Android
+  async_wallpaper: ^2.1.0
+
+  # Alerts and toast feedback
+  fluttertoast: ^8.2.4
+
+  # Icons
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/wallpapers/

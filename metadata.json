@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Android Wallpaper App",
+  "description": "Interactive emulator and complete source code for a Clean Architecture Android wallpaper application built with Flutter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

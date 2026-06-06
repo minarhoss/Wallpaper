@@ -1,0 +1,177 @@
+name: Build Android APK and AAB
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android Packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Configure Java JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'zulu'
+        java-version: '17'
+
+    - name: Setup Android SDK Target
+      uses: android-actions/setup-android@v3
+
+    - name: Install and Cache Flutter SDK
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.19.0'
+        channel: 'stable'
+        cache: true
+
+    - name: Create Offline Directories
+      run: mkdir -p flutter_project/assets/wallpapers
+
+    - name: Get App Dependencies
+      run: |
+        cd flutter_project
+        flutter pub get
+
+    - name: Analyze Project Code
+      run: |
+        cd flutter_project
+        flutter analyze
+
+    - name: Build Android App Bundle (AAB) Release
+      run: |
+        cd flutter_project
+        flutter build appbundle --release --no-shrink --build-name="1.0.${{ github.run_number }}" --build-number="${{ github.run_number }}"
+
+    - name: Build Android Package Kit (APK) Release
+      run: |
+        cd flutter_project
+        flutter build apk --release --build-name="1.0.${{ github.run_number }}" --build-number="${{ github.run_number }}"
+
+    - name: Prepare Signing Keystore
+      run: |
+        mkdir -p signing
+        KEY_OK=false
+        
+        if [ -n "${{ secrets.ANDROID_SIGNING_KEY }}" ]; then
+          echo "Using provided signing key from repository secrets."
+          echo "${{ secrets.ANDROID_SIGNING_KEY }}" | tr -d '\r\n ' | base64 -d > signing/release.keystore 2>/dev/null || true
+          
+          ALIAS="${{ secrets.ANDROID_ALIAS }}"
+          STOREPASS="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+          KEYPASS="${{ secrets.ANDROID_KEY_PASSWORD }}"
+          if [ -z "$ALIAS" ]; then ALIAS="spaceshooter"; fi
+          if [ -z "$STOREPASS" ]; then STOREPASS="minargames123"; fi
+          if [ -z "$KEYPASS" ]; then KEYPASS="minargames123"; fi
+          
+          if [ -s signing/release.keystore ] && keytool -list -keystore signing/release.keystore -storepass "$STOREPASS" >/dev/null 2>&1; then
+            echo "Keystore is valid and loadable!"
+            KEY_OK=true
+            echo "KEYSTORE_ALIAS=$ALIAS" >> $GITHUB_ENV
+            echo "KEYSTORE_PASSWORD=$STOREPASS" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$KEYPASS" >> $GITHUB_ENV
+          else
+            echo "::warning::The decoded keystore is either empty, corrupt, or the STOREPASS is incorrect. Falling back to an auto-generated keystore."
+          fi
+        fi
+        
+        if [ "$KEY_OK" = "false" ]; then
+          echo "No valid signing key found in github secrets or the key was corrupt. Generating a brand new release keystore..."
+          rm -f signing/release.keystore
+          keytool -genkey -v -keystore signing/release.keystore -alias spaceshooter -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass minargames123 -keypass minargames123 \
+            -dname "CN=Minar Games, OU=Mobile, O=Minar Games, L=Dhaka, S=Dhaka, C=BD"
+            
+          echo "KEYSTORE_ALIAS=spaceshooter" >> $GITHUB_ENV
+          echo "KEYSTORE_PASSWORD=minargames123" >> $GITHUB_ENV
+          echo "KEY_PASSWORD=minargames123" >> $GITHUB_ENV
+          
+          echo "=========================================================="
+          echo "IMPORTANT: NEW SIGNING KEY BASE64 (SAVE THIS IN GITHUB SECRETS)"
+          echo "=========================================================="
+          base64 -w 0 signing/release.keystore
+          echo ""
+          echo "=========================================================="
+          echo "And configure these secrets in your repository if you want to reuse this key:"
+          echo "ANDROID_ALIAS: spaceshooter"
+          echo "ANDROID_KEYSTORE_PASSWORD: minargames123"
+          echo "ANDROID_KEY_PASSWORD: minargames123"
+          echo "=========================================================="
+        fi
+
+    - name: Sign Android App Bundle (AAB) and Release APK (APK)
+      run: |
+        # Sign the Release AAB using jarsigner
+        jarsigner -keystore signing/release.keystore \
+          -storepass "$KEYSTORE_PASSWORD" \
+          -keypass "$KEY_PASSWORD" \
+          flutter_project/build/app/outputs/bundle/release/app-release.aab \
+          "$KEYSTORE_ALIAS"
+          
+        # Locate apksigner and zipalign in the Android SDK dynamically
+        SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+        if [ -z "$SDK_PATH" ]; then
+          SDK_PATH="/usr/local/lib/android/sdk"
+        fi
+        
+        APKSIGNER=$(find $SDK_PATH/build-tools -name apksigner | sort -r | head -n 1)
+        ZIPALIGN=$(find $SDK_PATH/build-tools -name zipalign | sort -r | head -n 1)
+        
+        if [ -z "$APKSIGNER" ]; then APKSIGNER="apksigner"; fi
+        if [ -z "$ZIPALIGN" ]; then ZIPALIGN="zipalign"; fi
+        
+        echo "Using apksigner: $APKSIGNER"
+        echo "Using zipalign: $ZIPALIGN"
+        
+        APK_DIR="flutter_project/build/app/outputs/flutter-apk"
+        UNSIGNED_APK="$APK_DIR/app-release.apk"
+        ALIGNED_APK="$APK_DIR/app-release-aligned.apk"
+        FINAL_APK="$APK_DIR/app-release-signed.apk"
+        
+        if [ -f "$UNSIGNED_APK" ]; then
+          echo "Aligning the unsigned release APK..."
+          $ZIPALIGN -f -v 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          
+          echo "Signing the APK with apksigner (enabling v2/v3 signatures)..."
+          $APKSIGNER sign --ks signing/release.keystore \
+            --ks-pass pass:"$KEYSTORE_PASSWORD" \
+            --key-pass pass:"$KEY_PASSWORD" \
+            --ks-key-alias "$KEYSTORE_ALIAS" \
+            --out "$FINAL_APK" \
+            "$ALIGNED_APK"
+            
+          echo "Verifying the signed APK signature..."
+          $APKSIGNER verify -v "$FINAL_APK"
+          
+          # Remove intermediate file
+          rm -f "$ALIGNED_APK"
+        else
+          echo "::error::Release APK file not found at $UNSIGNED_APK! Unable to align and sign."
+          exit 1
+        fi
+
+    - name: Upload Production Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: android-release-builds
+        path: |
+          flutter_project/build/app/outputs/bundle/release/app-release.aab
+          flutter_project/build/app/outputs/flutter-apk/app-release-signed.apk
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: v1.0.${{ github.run_number }}
+        name: Wallpaper App Release v1.0.${{ github.run_number }}
+        files: |
+          flutter_project/build/app/outputs/bundle/release/app-release.aab
+          flutter_project/build/app/outputs/flutter-apk/app-release-signed.apk
+          signing/release.keystore

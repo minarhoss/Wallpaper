@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-m3-bg: #1C1B1F;
+  --color-m3-surface: #25232A;
+  --color-m3-surface-variant: #49454F;
+  --color-m3-primary: #D0BCFF;
+  --color-m3-on-primary: #381E72;
+  --color-m3-text: #E6E1E5;
+  --color-m3-text-muted: #CAC4D0;
+  --color-m3-primary-container: #4F378B;
+  --color-m3-on-primary-container: #EADDFF;
+  --color-m3-secondary: #CCC2DC;
+  --color-m3-error: #F2B8B5;
+}
+
+/* Custom scrollbar styling for a premium dark interface without emojis */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1C1B1F;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #49454F;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #D0BCFF;
+}

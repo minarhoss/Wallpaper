@@ -1,0 +1,57 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    configurations.all {
+        resolutionStrategy {
+            force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        }
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+
+subprojects {
+    // Automatically strip the package attribute from library AndroidManifest.xml files to resolve AGP 8 package error
+    if (project.name != 'app') {
+        def manifestFile = new java.io.File(project.projectDir, "src/main/AndroidManifest.xml")
+        if (manifestFile.exists()) {
+            def text = manifestFile.getText("UTF-8")
+            def updatedText = text.replaceAll(/\bpackage\s*=\s*["'][^"']*["']\s*/, "")
+            if (text != updatedText) {
+                manifestFile.write(updatedText, "UTF-8")
+                println "Stripped package attribute from AndroidManifest.xml at ${manifestFile.absolutePath}"
+            }
+        }
+    }
+
+    def configureNamespace = { prj ->
+        if (prj.hasProperty('android')) {
+            prj.android {
+                if (namespace == null) {
+                    namespace = "com.minarlabs.wallpaper." + prj.name.replace("-", "").replace("_", "")
+                }
+            }
+        }
+    }
+
+    if (project.state.executed) {
+        configureNamespace(project)
+    } else {
+        project.afterEvaluate {
+            configureNamespace(project)
+        }
+    }
+
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
