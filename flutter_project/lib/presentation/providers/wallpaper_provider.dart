@@ -42,19 +42,30 @@ class WallpaperProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    try {
-      final offlineList = await repository.getBundledOfflineWallpapers();
-      final onlineList = await repository.getOnlineWallpapersFromGitHub();
-      _favoriteIds = await repository.getFavoriteWallpaperIds();
+    List<Wallpaper> offlineList = [];
+    List<Wallpaper> onlineList = [];
 
-      // Combine offline assets with online products
-      _allWallpapers = [...offlineList, ...onlineList];
+    try {
+      offlineList = await repository.getBundledOfflineWallpapers();
     } catch (e) {
-      debugPrint("Startup fetch incident detected: " + e.toString());
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+      debugPrint("Offline load incident: " + e.toString());
     }
+
+    try {
+      onlineList = await repository.getOnlineWallpapersFromGitHub();
+    } catch (e) {
+      debugPrint("Online/GitHub load incident: " + e.toString());
+    }
+
+    try {
+      _favoriteIds = await repository.getFavoriteWallpaperIds();
+    } catch (e) {
+      debugPrint("Favorites load incident: " + e.toString());
+    }
+
+    _allWallpapers = [...offlineList, ...onlineList];
+    _isLoading = false;
+    notifyListeners();
   }
 
   // Reload and pull to refresh

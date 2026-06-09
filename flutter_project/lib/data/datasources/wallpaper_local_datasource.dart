@@ -27,6 +27,16 @@ class WallpaperLocalDataSourceImpl implements WallpaperLocalDataSource {
         downloadsCount: 120047
       ),
       WallpaperModel(
+        id: "wp_006",
+        title: "Lavender Waves macOS",
+        category: "Apple",
+        isOffline: true,
+        imageUrl: "assets/wallpapers/apple_minimalist.png",
+        author: "AI Creator Hub",
+        resolution: "1440 x 3200",
+        downloadsCount: 95420
+      ),
+      WallpaperModel(
         id: "wp_002",
         title: "Cyberpunk Glow AMOLED",
         category: "AMOLED",

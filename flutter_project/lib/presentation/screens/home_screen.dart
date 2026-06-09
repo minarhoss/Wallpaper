@@ -358,7 +358,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // --- HOME TAB WORK ---
   Widget _buildHomeTab(WallpaperProvider provider) {
     final showFeatured = provider.selectedCategory == 'All' && provider.searchQuery.isEmpty;
-    final featuredWallpapers = provider.featuredAppleWallpapers;
+    final featuredWallpapers = provider.featuredAppleWallpapers.take(2).toList();
 
     return ListView(
       physics: const BouncingScrollPhysics(),
@@ -464,7 +464,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 175,
+          height: 230,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -484,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   });
                 },
                 child: Container(
-                  width: 110,
+                  width: 145,
                   margin: const EdgeInsets.only(right: 12),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
@@ -583,7 +583,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return SizedBox(
-      height: 32,
+      height: 36,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -594,29 +594,29 @@ class _HomeScreenState extends State<HomeScreen> {
           final isSelected = provider.selectedCategory == cat;
 
           return Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.only(right: 8),
             child: Material(
               color: isSelected ? M3Colors.primary : M3Colors.surfaceVariant.withOpacity(0.35),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               child: InkWell(
                 onTap: () => provider.setCategory(cat),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
                 child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: isSelected ? M3Colors.primary : M3Colors.surfaceVariant,
                       width: 1,
                     ),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   alignment: Alignment.center,
                   child: Text(
                     cat,
                     style: TextStyle(
                       color: isSelected ? M3Colors.onPrimary : M3Colors.textMuted,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      fontSize: 10,
+                      fontSize: 12,
                     ),
                   ),
                 ),
@@ -827,53 +827,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         // Search Grid
         Expanded(
-          child: _searchController.text.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: M3Colors.surfaceVariant.withOpacity(0.2),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: M3Colors.surfaceVariant.withOpacity(0.4)),
-                          ),
-                          child: Icon(
-                            Icons.search,
-                            color: M3Colors.primary.withOpacity(0.8),
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Search Wallpaper Database',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Type in the search box to find your offline assets or newly uploaded GitHub wallpapers.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: M3Colors.textMuted,
-                            fontSize: 9,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : provider.wallpapers.isEmpty
-                  ? const _EmptyStateFallback()
-                  : _buildWallpaperGrid(provider.wallpapers, cardHeight: 125, isSearchTab: true),
+          child: provider.wallpapers.isEmpty
+              ? const _EmptyStateFallback()
+              : _buildWallpaperGrid(provider.wallpapers, cardHeight: 125, isSearchTab: true),
         ),
       ],
     );
@@ -1616,6 +1572,9 @@ class _HomeScreenState extends State<HomeScreen> {
             // Clear search when switching tabs (unless going to search itself)
             if (index != 2) {
               _searchController.clear();
+            } else {
+              // Reset category to "All" to enable global searching
+              Provider.of<WallpaperProvider>(context, listen: false).setCategory("All");
             }
           });
         },
@@ -1625,56 +1584,56 @@ class _HomeScreenState extends State<HomeScreen> {
         type: BottomNavigationBarType.fixed,
         elevation: 0,
         selectedLabelStyle: const TextStyle(
-          fontSize: 8,
+          fontSize: 11.5,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
         ),
         unselectedLabelStyle: const TextStyle(
-          fontSize: 7.5,
+          fontSize: 11.0,
           letterSpacing: 0.5,
         ),
         items: const [
           BottomNavigationBarItem(
             icon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.home_outlined, size: 16),
+              child: Icon(Icons.home_outlined, size: 25),
             ),
             activeIcon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.home_rounded, size: 16),
+              child: Icon(Icons.home_rounded, size: 25),
             ),
             label: 'Home',
           ),
           BottomNavigationBarItem(
             icon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.layers_outlined, size: 16),
+              child: Icon(Icons.layers_outlined, size: 25),
             ),
             activeIcon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.layers_rounded, size: 16),
+              child: Icon(Icons.layers_rounded, size: 25),
             ),
             label: 'Categories',
           ),
           BottomNavigationBarItem(
             icon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.search_outlined, size: 16),
+              child: Icon(Icons.search_outlined, size: 25),
             ),
             activeIcon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.search_rounded, size: 16),
+              child: Icon(Icons.search_rounded, size: 25),
             ),
             label: 'Search',
           ),
           BottomNavigationBarItem(
             icon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.favorite_outline_rounded, size: 16),
+              child: Icon(Icons.favorite_outline_rounded, size: 25),
             ),
             activeIcon: Padding(
               padding: EdgeInsets.only(bottom: 2),
-              child: Icon(Icons.favorite_rounded, size: 16),
+              child: Icon(Icons.favorite_rounded, size: 25),
             ),
             label: 'Favorites',
           ),

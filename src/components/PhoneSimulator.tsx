@@ -137,7 +137,7 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl, wallp
     return matchesCategory && matchesSearch;
   });
 
-  const featuredAppleWallpapers = uiWallpapers.filter(item => item.category === "Apple");
+  const featuredAppleWallpapers = uiWallpapers.filter(item => item.category === "Apple").slice(0, 2);
   const favoriteWallpapers = uiWallpapers.filter(item => favorites.includes(item.id));
 
   return (
@@ -258,10 +258,10 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl, wallp
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-[11px] uppercase tracking-wider text-m3-text-muted font-mono font-medium">Quick Filter</span>
                   </div>
-                  <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
                     <button 
                       onClick={() => setSelectedCategory("All")}
-                      className={`px-3 py-1 text-[10px] rounded-full transition-all border ${
+                      className={`px-4.5 py-1.5 text-xs rounded-full transition-all border ${
                         selectedCategory === "All" 
                           ? "bg-m3-primary text-m3-on-primary border-m3-primary font-bold shadow-sm"
                           : "bg-m3-surface-variant/35 text-m3-text-muted border-m3-surface-variant hover:bg-m3-surface-variant/60"
@@ -273,7 +273,7 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl, wallp
                       <button 
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
-                        className={`px-3 py-1 text-[10px] rounded-full transition-all border ${
+                        className={`px-4.5 py-1.5 text-xs rounded-full transition-all border ${
                           selectedCategory === cat 
                             ? "bg-m3-primary text-m3-on-primary border-m3-primary font-bold shadow-sm"
                             : "bg-m3-surface-variant/35 text-m3-text-muted border-m3-surface-variant hover:bg-m3-surface-variant/60"
@@ -386,87 +386,76 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl, wallp
               </div>
             )}
 
-            {/* TAB CONTENT: SEARCH */}
-            {activeTab === "search" && !activeWallpaper && (
-              <div className="space-y-4">
-                
-                {/* Search Header and Input */}
-                <div className="pt-2">
-                  <span className="text-[11px] uppercase tracking-wider text-m3-text-muted font-mono font-medium block mb-2.5">Find Wallpapers</span>
-                  <div className="relative flex items-center">
-                    <Search className="w-3.5 h-3.5 text-m3-text-muted absolute left-3" />
-                    <input 
-                      type="text" 
-                      placeholder="Search abstract, apple, stars..." 
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-m3-surface text-m3-text placeholder-m3-text-muted/65 text-[11px] border border-m3-surface-variant rounded-xl py-2 px-8.5 focus:outline-none focus:border-m3-primary/50 transition-colors font-sans"
-                    />
-                    {searchQuery && (
-                      <button 
-                        onClick={() => setSearchQuery("")}
-                        className="absolute right-2.5 p-1 bg-black/60 rounded-full text-m3-text-muted hover:text-m3-text"
-                      >
-                        <X className="w-2.5 h-2.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Searched Results Display */}
-                <div>
-                  {searchQuery ? (
-                    <>
-                      <span className="text-[10px] uppercase font-mono tracking-widest text-m3-primary block mb-2.5 animate-fade-in">
-                        Search Results for "{searchQuery}"
-                      </span>
-
-                      {filteredWallpapers.length === 0 ? (
-                        <div className="py-12 text-center text-m3-text-muted text-xs font-mono animate-fade-in">
-                          No wallpapers match search
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-3 animate-fade-in">
-                          {filteredWallpapers.map((wp) => (
-                            <div 
-                              key={wp.id}
-                              onClick={() => {
-                                setActiveWallpaper(wp);
-                                setDownloadState(wp.isOffline ? "downloaded" : "idle");
-                                onSelectWallpaper(wp);
-                              }}
-                              className="h-[125px] rounded-xl overflow-hidden relative cursor-pointer border border-black/40 group shadow"
-                            >
-                              <img 
-                                src={wp.imageUrl} 
-                                alt={wp.title}
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                referrerPolicy="no-referrer"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-2 text-left">
-                                <span className="text-[8px] text-m3-primary font-mono">{wp.category}</span>
-                                <span className="text-[9px] font-bold text-white truncate">{wp.title}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="py-16 text-center px-4 animate-fade-in">
-                      <div className="w-12 h-12 bg-m3-surface-variant/20 rounded-full flex items-center justify-center mx-auto mb-3 border border-m3-surface-variant/40">
-                        <Search className="w-5 h-5 text-m3-primary/80" />
-                      </div>
-                      <span className="text-xs font-bold text-white block mb-1">Search Wallpaper Database</span>
-                      <p className="text-[10px] text-m3-text-muted leading-relaxed max-w-[200px] mx-auto">
-                        Type in the search box to find your offline assets or newly uploaded GitHub wallpapers.
-                      </p>
-                    </div>
+          {/* TAB CONTENT: SEARCH */}
+          {activeTab === "search" && !activeWallpaper && (
+            <div className="space-y-4">
+              
+              {/* Search Header and Input */}
+              <div className="pt-2">
+                <span className="text-[11px] uppercase tracking-wider text-m3-text-muted font-mono font-medium block mb-2.5">Find Wallpapers</span>
+                <div className="relative flex items-center">
+                  <Search className="w-3.5 h-3.5 text-m3-text-muted absolute left-3" />
+                  <input 
+                    type="text" 
+                    placeholder="Search abstract, apple, stars..." 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-m3-surface text-m3-text placeholder-m3-text-muted/65 text-[11px] border border-m3-surface-variant rounded-xl py-2 px-8.5 focus:outline-none focus:border-m3-primary/50 transition-colors font-sans"
+                  />
+                  {searchQuery && (
+                    <button 
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 p-1 bg-black/60 rounded-full text-m3-text-muted hover:text-m3-text"
+                    >
+                      <X className="w-2.5 h-2.5" />
+                    </button>
                   )}
                 </div>
-
               </div>
-            )}
+
+              {/* Searched Results Display */}
+              <div>
+                <span className="text-[10px] uppercase font-mono tracking-widest text-m3-primary block mb-2.5">
+                  {searchQuery ? `Search Results for "${searchQuery}"` : "All Wallpapers"}
+                </span>
+
+                {filteredWallpapers.length === 0 ? (
+                  <div className="py-12 text-center text-m3-text-muted text-xs font-mono">
+                    No wallpapers found
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {filteredWallpapers.map((wp) => (
+                      <div 
+                        key={wp.id}
+                        onClick={() => {
+                          setActiveWallpaper(wp);
+                          setDownloadState(wp.isOffline ? "downloaded" : "idle");
+                          onSelectWallpaper(wp);
+                        }}
+                        className="h-[140px] rounded-xl overflow-hidden relative cursor-pointer border border-[#49454F]/30 group shadow-sm flex flex-col justify-end"
+                      >
+                        <img 
+                          src={wp.imageUrl} 
+                          alt={wp.title}
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          referrerPolicy="no-referrer"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent"></div>
+                        <div className="relative z-10 p-2 text-left">
+                          <span className="text-[9px] bg-black/65 backdrop-blur-xs px-1.5 py-0.5 rounded text-m3-primary font-mono text-[7px] uppercase tracking-widest inline-block mb-1 border border-m3-surface-variant/30">
+                            {wp.isOffline ? "Bundled" : "Online"}
+                          </span>
+                          <span className="text-[9px] font-bold text-white block truncate">{wp.title}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+            </div>
+          )}
 
             {/* TAB CONTENT: FAVORITES */}
             {activeTab === "favorites" && !activeWallpaper && (
@@ -711,46 +700,46 @@ export default function PhoneSimulator({ onSelectWallpaper, gitHubBaseUrl, wallp
 
           {/* VIRTUAL BOTTOM DISPLAY NAVIGATION BAR */}
           {!activeWallpaper && (
-            <div className="h-11 border-t border-m3-surface-variant/60 bg-m3-surface/90 backdrop-blur-md flex items-center justify-around z-50">
+            <div className="h-15 border-t border-m3-surface-variant/60 bg-m3-surface/90 backdrop-blur-md flex items-center justify-around z-50">
               
               <button 
                 onClick={() => { setActiveTab("home"); setSelectedCategory("All"); }}
-                className={`flex flex-col items-center gap-0.5 w-12 py-1 transition-colors ${
+                className={`flex flex-col items-center gap-0.5 w-14 py-1 transition-colors ${
                   activeTab === "home" ? "text-m3-primary" : "text-m3-text-muted hover:text-white"
                 }`}
               >
-                <Home className="w-3.5 h-3.5" />
-                <span className="text-[7.5px] font-medium tracking-wide">Home</span>
+                <Home className="w-5.5 h-5.5" />
+                <span className="text-[11.5px] font-bold tracking-wide animate-fade-in">Home</span>
               </button>
 
               <button 
                 onClick={() => setActiveTab("categories")}
-                className={`flex flex-col items-center gap-0.5 w-12 py-1 transition-colors ${
+                className={`flex flex-col items-center gap-0.5 w-14 py-1 transition-colors ${
                   activeTab === "categories" ? "text-m3-primary" : "text-m3-text-muted hover:text-white"
                 }`}
               >
-                <Layers className="w-3.5 h-3.5" />
-                <span className="text-[7.5px] font-medium tracking-wide">Categories</span>
+                <Layers className="w-5.5 h-5.5" />
+                <span className="text-[11.5px] font-bold tracking-wide animate-fade-in">Categories</span>
               </button>
 
               <button 
-                onClick={() => setActiveTab("search")}
-                className={`flex flex-col items-center gap-0.5 w-12 py-1 transition-colors ${
+                onClick={() => { setActiveTab("search"); setSelectedCategory("All"); }}
+                className={`flex flex-col items-center gap-0.5 w-14 py-1 transition-colors ${
                   activeTab === "search" ? "text-m3-primary" : "text-m3-text-muted hover:text-white"
                 }`}
               >
-                <Search className="w-3.5 h-3.5" />
-                <span className="text-[7.5px] font-medium tracking-wide">Search</span>
+                <Search className="w-5.5 h-5.5" />
+                <span className="text-[11.5px] font-bold tracking-wide animate-fade-in">Search</span>
               </button>
 
               <button 
                 onClick={() => setActiveTab("favorites")}
-                className={`flex flex-col items-center gap-0.5 w-12 py-1 transition-colors ${
+                className={`flex flex-col items-center gap-0.5 w-14 py-1 transition-colors ${
                   activeTab === "favorites" ? "text-m3-primary" : "text-m3-text-muted hover:text-white"
                 }`}
               >
-                <Heart className="w-3.5 h-3.5" />
-                <span className="text-[7.5px] font-medium tracking-wide">Favorites</span>
+                <Heart className="w-5.5 h-5.5" />
+                <span className="text-[11.5px] font-bold tracking-wide animate-fade-in">Favorites</span>
               </button>
 
             </div>
